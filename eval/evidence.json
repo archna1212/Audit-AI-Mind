@@ -8,7 +8,7 @@
   "q08": [["5 trainings"]],
   "q09": [["begins to saturate"], ["ossification"]],
   "q11": [["was chosen to balance having a large dataset"]],
-  "q12": [["jetclass qcd jets"], ["then for top jets"]],
+  "q12": [["jetclass qcd jets", "qcd jets (q/g)"], ["then for top jets", "and top-quark jets (t"]],
   "q13": [["monte carlo (mc) simulations provided by cms", "mc samples provided by cms"]],
   "q14": [["kullback-leibler divergence"], ["wasserstein-1 distance"]],
   "q15": [["grid-like structure"], ["dead cells"]]
