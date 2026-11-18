@@ -1,0 +1,15 @@
+{
+  "q01": [["178 m jets", "178m", "178 million jets"]],
+  "q02": [["greater than 300 gev"]],
+  "q04": [["900k steps"]],
+  "q05": [["six datasets"]],
+  "q06": [["anti-kt jet finding"], ["puppi"]],
+  "q07": [["integer tokens"], ["next token"]],
+  "q08": [["5 trainings"]],
+  "q09": [["begins to saturate"], ["ossification"]],
+  "q11": [["was chosen to balance having a large dataset"]],
+  "q12": [["jetclass qcd jets"], ["then for top jets"]],
+  "q13": [["monte carlo (mc) simulations provided by cms", "mc samples provided by cms"]],
+  "q14": [["kullback-leibler divergence"], ["wasserstein-1 distance"]],
+  "q15": [["grid-like structure"], ["dead cells"]]
+}
