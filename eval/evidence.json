@@ -11,5 +11,7 @@
   "q12": [["jetclass qcd jets", "qcd jets (q/g)"], ["then for top jets", "and top-quark jets (t"]],
   "q13": [["monte carlo (mc) simulations provided by cms", "mc samples provided by cms"]],
   "q14": [["kullback-leibler divergence"], ["wasserstein-1 distance"]],
-  "q15": [["grid-like structure"], ["dead cells"]]
+  "q15": [["grid-like structure"], ["dead cells"]],
+  "q16": [["h = 8 parallel attention layers"], ["dk = dv = dmodel/h = 64"]],
+  "q17": [["1.27 3.69"]]
 }
