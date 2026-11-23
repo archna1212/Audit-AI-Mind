@@ -1,0 +1,5 @@
+- q17 evidence widened after inspecting the answer: the same figures are stated in prose in the abstract (chunk 0000) and conclusion (chunk 0028), not only in the table chunk.
+- Verifier now checks each fragment of a quote separately (split at ...), because the model joined two passages with an ellipsis.
+- Paper 3 Table 1 (chunk 0014): the number after the kappa-lambda label does not match the paper's own conclusion (0.725), so the row is misaligned in the extraction.
+- BASELINE v1 (chunks never cross pages, 92 chunks, 15 questions, 3 papers): chunks only Recall@5 14/15, MRR 0.78, within-budget 14/15, avg 1.4 chunks. Plus neighbours: 15/15, MRR 0.90, within-budget 12/15, avg 3.3 chunks.
+- BASELINE v2 (chunks may cross pages, 40-word overlap, 101 chunks, 15 questions): chunks only Recall@5 15/15, MRR 0.80, within-budget 15/15, avg 1.5 chunks. Plus neighbours: MRR 0.83, within-budget 11/15, avg 4.1. Versus v1: q07 4->1, q09 not found->2; q11 2->3, q13 1->2, q16 2->3, q17 2->3. Neighbour expansion no longer needed.
