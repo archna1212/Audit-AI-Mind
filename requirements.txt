@@ -1,0 +1,20 @@
+# Web service
+fastapi==0.165.0
+uvicorn==0.54.0
+python-multipart==0.0.34
+pydantic==2.14.4
+
+# User interface
+gradio==6.32.0
+requests==2.34.2
+
+# Document processing and search
+pymupdf==2.1
+rank-bm25==0.2.2
+numpy==2.5.5
+sentence-transformers==6.3.0
+
+# Language model and config
+google-genai==3.6.1
+python-dotenv==1.2.4
+PyYAML==6.0.3
