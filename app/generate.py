@@ -1,4 +1,5 @@
 import json
+import time
 
 import yaml
 from dotenv import load_dotenv
@@ -18,6 +19,9 @@ Rules:
 Return JSON only, in exactly this shape:
 {"answer": "...", "abstain": false, "claims": [{"text": "...", "chunk_id": "...", "quote": "..."}]}"""
 
+BUSY_WORDS = ("429", "RESOURCE_EXHAUSTED", "503", "UNAVAILABLE")
+WAITS = [3, 8, 20, 30]                          # seconds to wait before each retry
+
 
 def build_prompt(question, chunks):
     parts = [RULES, "EXCERPTS:"]
@@ -27,15 +31,28 @@ def build_prompt(question, chunks):
     return "\n\n".join(parts)
 
 
+def call_model(prompt):
+    """Call the model; wait and retry if the service is busy or over its limit."""
+    for attempt in range(len(WAITS) + 1):
+        try:
+            return client.models.generate_content(
+                model=CONFIG["model"],
+                contents=prompt,
+                config={"response_mime_type": "application/json", "temperature": 0},
+            )
+        except Exception as e:
+            busy = any(k in str(e) for k in BUSY_WORDS)
+            if not busy or attempt == len(WAITS):
+                raise
+            print(f"[model busy, retrying in {WAITS[attempt]} s ...]")
+            time.sleep(WAITS[attempt])
+
+
 def ask_llm(question, chunks):
     prompt = build_prompt(question, chunks)
     last_error = None
     for attempt in range(2):                    # one retry if the JSON is malformed
-        response = client.models.generate_content(
-            model=CONFIG["model"],
-            contents=prompt,
-            config={"response_mime_type": "application/json", "temperature": 0},
-        )
+        response = call_model(prompt)
         try:
             return json.loads(response.text)
         except (json.JSONDecodeError, TypeError) as e:
