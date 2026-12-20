@@ -27,10 +27,24 @@ def quote_parts(quote):
     return parts or [quote.strip()]
 
 
+NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+def numbers_in(text):
+    """All numbers in the text, e.g. '900K steps on 12 GPUs' -> {'900', '12'}."""
+    return set(NUMBER.findall(text))
+
+
 def quote_in_chunk(quote, chunk_text, min_ratio=0.9):
     t = norm(chunk_text)
     results = [match_score(norm(p), t, min_ratio) for p in quote_parts(quote)]
-    return all(ok for ok, _ in results), min(score for _, score in results)
+    ok = all(found for found, _ in results)
+    score = min(s for _, s in results)
+    # Fuzzy matching forgives small text glitches, but numbers must be exact:
+    # every number in the quote must also appear in the chunk.
+    if ok and not numbers_in(quote) <= numbers_in(chunk_text):
+        ok = False
+    return ok, score
 
 
 def verify(result, chunks):
