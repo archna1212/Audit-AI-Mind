@@ -48,23 +48,110 @@ def is_reference_start(text):
     return t in ("references", "bibliography") or bool(re.match(r"\[1\]\s", text))
 
 
+def page_paragraphs(page, margin=40, min_words=5):
+    """Text blocks of one page as paragraphs.
+    Returns (paragraphs, stop); stop is True once the reference list begins."""
+    width, height = page.rect.width, page.rect.height
+    paras = []
+    for x0, y0, x1, y1, text, block_no, block_type in page.get_text("blocks"):
+        if block_type != 0:                          # skip images
+            continue
+        if y1 < margin or y0 > height - margin:      # header/footer zone
+            continue
+        if x1 < margin or x0 > width - margin:       # side margin (arXiv stamp)
+            continue
+        text = clean_text(text)
+        if is_reference_start(text):
+            return paras, True                       # stop: rest is references
+        if len(text.split()) >= min_words:
+            paras.append(text)
+    return paras, False
+
+
 def extract_paragraphs(path, margin=40, min_words=5):
     """Yield (page_number, paragraph_text), pages numbered from 1."""
     doc = pymupdf.open(path)
     for page_index, page in enumerate(doc):
-        width, height = page.rect.width, page.rect.height
-        for x0, y0, x1, y1, text, block_no, block_type in page.get_text("blocks"):
-            if block_type != 0:                          # skip images
-                continue
-            if y1 < margin or y0 > height - margin:      # header/footer zone
-                continue
-            if x1 < margin or x0 > width - margin:       # side margin (arXiv stamp)
-                continue
-            text = clean_text(text)
-            if is_reference_start(text):
-                return                                   # stop: rest is references
-            if len(text.split()) >= min_words:
-                yield page_index + 1, text
+        paras, stop = page_paragraphs(page, margin, min_words)
+        for text in paras:
+            yield page_index + 1, text
+        if stop:
+            return
+
+
+# --- Table mode: pages that are mostly rows of figures (financial statements) ---
+
+AMOUNT = re.compile(r"\d{1,3}(?:,\d{3})+")       # 1,234 or 83,356,006 (a year has no comma)
+
+
+def page_lines(page, margin=40, col_gap=12):
+    """Rebuild the visual lines of a page from word positions.
+    A wide gap between two words on a line becomes ' | ' (a column break)."""
+    width, height = page.rect.width, page.rect.height
+    words = [w for w in page.get_text("words")    # (x0, y0, x1, y1, word, ...)
+             if not (w[3] < margin or w[1] > height - margin
+                     or w[2] < margin or w[0] > width - margin)]
+    words.sort(key=lambda w: (w[3], w[0]))         # top to bottom, then left to right
+    rows = []
+    for w in words:
+        if rows and abs(rows[-1][0][3] - w[3]) < 3:    # same baseline: same line
+            rows[-1].append(w)
+        else:
+            rows.append([w])
+    lines = []
+    for row in rows:
+        row.sort(key=lambda w: w[0])
+        text = row[0][4]
+        for a, b in zip(row, row[1:]):
+            text += (" | " if b[0] - a[2] > col_gap else " ") + b[4]
+        lines.append(text)
+    return lines
+
+
+def is_table_page(lines, min_share=0.4, min_rows=5):
+    """True if many lines carry money-style amounts, as in a financial statement."""
+    rows = [l for l in lines if AMOUNT.search(l)]
+    return len(rows) >= min_rows and len(rows) / max(1, len(lines)) >= min_share
+
+
+def table_chunks(lines, max_words=250, max_header_lines=8):
+    """Split a table page into chunk texts, one row per line. The title and column
+    headings are repeated at the top of every later chunk, so each chunk says
+    which column is which year. The header ends at the last line with a column
+    break ('|') above the first amount; section names and wrapped row labels
+    below it are not header."""
+    first = next((i for i, l in enumerate(lines) if AMOUNT.search(l)), 0)
+    last_heading = max((i for i in range(first) if "|" in lines[i]), default=first - 1)
+    header = lines[:last_heading + 1][-max_header_lines:]
+
+    def size(ls):
+        return sum(len(l.replace("|", " ").split()) for l in ls)
+
+    pieces, cur = [], list(lines[:first])
+    for line in lines[first:]:
+        if size(cur) > size(header) and size(cur) + size([line]) > max_words:
+            pieces.append(cur)
+            cur = list(header)
+        cur.append(line)
+    if cur:
+        pieces.append(cur)
+    return ["\n".join(p) for p in pieces]
+
+
+def extract_segments(path, margin=40, min_words=5):
+    """Yield ("prose", page, paragraph) for ordinary text and ("table", page, lines)
+    for pages that are mostly rows of figures. Pages numbered from 1."""
+    doc = pymupdf.open(path)
+    for page_index, page in enumerate(doc):
+        lines = page_lines(page, margin)
+        if is_table_page(lines):
+            yield "table", page_index + 1, lines
+            continue
+        paras, stop = page_paragraphs(page, margin, min_words)
+        for text in paras:
+            yield "prose", page_index + 1, text
+        if stop:
+            return
 
 
 def chunk_paragraphs(paras, doc_id, max_words=250, overlap_words=40):
@@ -112,8 +199,24 @@ def chunk_paragraphs(paras, doc_id, max_words=250, overlap_words=40):
 
 def ingest(pdf_path, out_dir="data/chunks", max_words=250, overlap_words=40):
     doc_id = file_hash(pdf_path)
-    paras = list(extract_paragraphs(pdf_path))
-    chunks = chunk_paragraphs(paras, doc_id, max_words, overlap_words)
+    chunks, prose = [], []
+
+    def flush_prose():
+        chunks.extend(chunk_paragraphs(prose, doc_id, max_words, overlap_words))
+        prose.clear()
+
+    for kind, page, content in extract_segments(pdf_path):
+        if kind == "prose":
+            prose.append((page, content))
+            continue
+        flush_prose()                         # prose before the table becomes its own chunks
+        for text in table_chunks(content, max_words):
+            chunks.append(Chunk(id="", doc_id=doc_id, text=text, page=page,
+                                page_end=page, word_count=len(text.split())))
+    flush_prose()
+    for i, c in enumerate(chunks):            # number all chunks in reading order
+        c.id = f"{doc_id}-{i:04d}"
+
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     out_file = out / f"{doc_id}.jsonl"
