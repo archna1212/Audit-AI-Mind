@@ -1,0 +1,5 @@
+{"id": "h01", "doc": "paper2", "type": "fact", "question": "How many warmup steps were used in the learning-rate schedule?", "answer": "4000", "pages": [7], "answerable": true}
+{"id": "h02", "doc": "paper3", "type": "fact", "question": "At what value of the trilinear coupling modifier κλ does the leading-order SM cross section reach its minimum?", "answer": "κλ = 2.47", "pages": [9], "answerable": true}
+{"id": "h03", "doc": "paper3", "type": "table", "question": "In the table that breaks down the leading-order SM cross section, what is the contribution of the box–triangle interference?", "answer": "−22.369 fb", "pages": [9], "answerable": true}
+{"id": "h04", "doc": "paper2", "type": "paraphrase", "question": "When generating translations, how many candidate outputs does the decoder keep track of at each step?", "answer": "4 (beam size of 4)", "pages": [8], "answerable": true}
+{"id": "h05", "doc": "paper2", "type": "unanswerable", "question": "How much did it cost, in US dollars, to train the big Transformer model?", "answer": "", "pages": [], "answerable": false}

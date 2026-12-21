@@ -1,20 +1,31 @@
+import argparse
 import json
 import time
 from datetime import datetime
 from pathlib import Path
 
 from app.generate import CONFIG, ask_llm
-from app.retrieve import BM25Index, load_chunks
+from app.factory import build_index
+from app.retrieve import load_chunks
 from app.verify import verify
 
 K = CONFIG["top_k"]
 PAUSE = 4          # seconds between questions, to respect free-tier limits
 
-questions = [json.loads(l) for l in open("eval/questions.jsonl", encoding="utf-8") if l.strip()]
-evidence = json.load(open("eval/evidence.json", encoding="utf-8"))
+# Which question set to run: "dev" (used for tuning) or "heldout" (never tune against it)
+SETS = {"dev": ("eval/questions.jsonl", "eval/evidence.json"),
+        "heldout": ("eval/heldout.jsonl", "eval/heldout_evidence.json")}
+parser = argparse.ArgumentParser(description="Answer every question and verify the quotes.")
+parser.add_argument("--set", choices=SETS, default="dev")
+args = parser.parse_args()
+qpath, epath = SETS[args.set]
+
+questions = [json.loads(l) for l in open(qpath, encoding="utf-8") if l.strip()]
+evidence = json.load(open(epath, encoding="utf-8"))
 docs = json.load(open("eval/docs.json", encoding="utf-8"))
 chunks = load_chunks()
-index = BM25Index(chunks)          # all papers together, like a real user
+RETRIEVER = CONFIG.get("retriever", "bm25")
+index = build_index(chunks, RETRIEVER)   # same retriever as the app, all papers together
 
 
 def norm(t):
@@ -71,7 +82,7 @@ for q in questions:
 done = [r for r in rows if "error" not in r]
 ans = [r for r in done if r["answerable"]]
 unans = [r for r in done if not r["answerable"]]
-print("\n=== SUMMARY ===")
+print(f"\n=== SUMMARY ({args.set} set, retriever={RETRIEVER}) ===")
 print(f"answerable: evidence in top {K}: {sum(bool(r['evidence_in_top']) for r in ans)}/{len(ans)}")
 print(f"answerable: model wrongly abstained: {sum(r['abstained'] for r in ans)}/{len(ans)}  (want 0)")
 print(f"unanswerable: model abstained: {sum(r['abstained'] for r in unans)}/{len(unans)}  (want all)")
@@ -79,7 +90,7 @@ print(f"quotes verified: {sum(r['claims_ok'] for r in done)}/{sum(r['claims_tota
 print(f"errors: {len(rows) - len(done)}")
 
 Path("eval/results").mkdir(parents=True, exist_ok=True)
-out = Path("eval/results") / f"answers_{datetime.now():%Y%m%d_%H%M}.jsonl"
+out = Path("eval/results") / f"answers_{datetime.now():%Y%m%d_%H%M}_{args.set}.jsonl"
 with open(out, "w", encoding="utf-8") as f:
     for r in rows:
         f.write(json.dumps(r, ensure_ascii=False) + "\n")
