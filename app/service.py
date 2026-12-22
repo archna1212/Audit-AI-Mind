@@ -9,11 +9,13 @@ import pymupdf
 
 from app.factory import build_index
 from app.generate import CONFIG, ask_llm
-from app.ingest import ingest
+from app.ingest import file_hash, ingest
 from app.retrieve import load_chunks
 from app.verify import verify
 
 UPLOAD_DIR = Path("data/uploads")
+SEED_DIR = Path("seed")                      # PDFs shipped with the app
+CHUNK_DIR = Path("data/chunks")
 LOG_PATH = Path("data/logs/queries.jsonl")
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
 MAX_PAGES = 60
@@ -31,8 +33,17 @@ def _rebuild():
     _state["index"] = build_index(chunks, kind) if chunks else None
 
 
+def _seed():
+    """Ingest the PDFs shipped in seed/ that are not indexed yet. On a fresh server
+    data/ is empty, so this builds the starting library on the first start."""
+    for pdf in sorted(SEED_DIR.glob("*.pdf")):
+        if not (CHUNK_DIR / f"{file_hash(pdf)}.jsonl").exists():
+            ingest(str(pdf), out_dir=str(CHUNK_DIR))
+
+
 def startup():
     with _lock:
+        _seed()
         _rebuild()
 
 

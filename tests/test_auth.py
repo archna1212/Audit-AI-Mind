@@ -1,6 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+import app.api  # noqa: F401  imported now, so its load_dotenv() reads .env before the fixture clears it
 from app import auth
 
 USERS = "asha:pass-one,ravi:pass:with:colons"
