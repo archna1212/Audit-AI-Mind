@@ -2,16 +2,18 @@ import logging
 from contextlib import asynccontextmanager
 from typing import List, Optional
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 from app import service
+from app.auth import check_password, load_users, open_mode, require_user
 
 log = logging.getLogger("audit")
 
 
 @asynccontextmanager
 async def lifespan(app):
+    load_users()               # fail closed: refuse to start if no users are configured
     service.startup()          # load chunks and build the search index once
     yield
 
@@ -50,12 +52,12 @@ def health():
 
 
 @app.get("/documents")
-def documents():
+def documents(user: str = Depends(require_user)):
     return service.list_documents()
 
 
 @app.post("/documents")
-def upload(file: UploadFile = File(...)):
+def upload(file: UploadFile = File(...), user: str = Depends(require_user)):
     data = file.file.read(service.MAX_UPLOAD_BYTES + 1)
     try:
         return service.add_document(data)
@@ -64,7 +66,7 @@ def upload(file: UploadFile = File(...)):
 
 
 @app.post("/query", response_model=QueryOut)
-def query(body: QueryIn):
+def query(body: QueryIn, user: str = Depends(require_user)):
     try:
         return service.answer(body.question, body.doc_id)
     except ValueError as e:
@@ -85,4 +87,7 @@ import gradio as gr                     # noqa: E402
 
 from app.ui import build_ui             # noqa: E402
 
-app = gr.mount_gradio_app(app, build_ui(), path="/")
+app = gr.mount_gradio_app(app, build_ui(), path="/",
+                          auth=None if open_mode() else check_password,   # login page unless open
+                          auth_message="Audit AI Mind: please log in.",
+                          max_file_size="15mb")              # same limit as service.add_document
