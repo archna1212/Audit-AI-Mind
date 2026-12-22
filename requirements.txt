@@ -6,7 +6,7 @@ pydantic==2.14.4
 
 # User interface
 gradio==6.32.0
-requests==2.34.2
+
 
 # Document processing and search
 pymupdf==2.1

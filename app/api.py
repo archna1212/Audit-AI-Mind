@@ -77,3 +77,12 @@ def query(body: QueryIn):
         if any(k in msg for k in ("429", "RESOURCE_EXHAUSTED", "503", "UNAVAILABLE")):
             raise HTTPException(status_code=503, detail="The language-model service is busy or over its free limit. Try again in a minute.")
         raise HTTPException(status_code=500, detail="Internal error; see the server log.")
+
+
+# The web page, served by this same app at "/". Mounted last, so the API routes
+# above (/health, /documents, /query, /docs) are matched first.
+import gradio as gr                     # noqa: E402
+
+from app.ui import build_ui             # noqa: E402
+
+app = gr.mount_gradio_app(app, build_ui(), path="/")
