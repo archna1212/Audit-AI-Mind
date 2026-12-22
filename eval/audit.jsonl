@@ -1,0 +1,5 @@
+{"id": "a01", "doc": "wmf", "type": "table", "question": "What were the Foundation's total liabilities at June 30, 2026?", "answer": "$14,518,107", "pages": [7], "answerable": true}
+{"id": "a02", "doc": "wmf", "type": "table", "question": "How much revenue came from Wikimedia Enterprise contracts in the year ended June 30, 2025?", "answer": "$8,297,917", "pages": [8], "answerable": true}
+{"id": "a03", "doc": "wmf", "type": "table", "question": "What were salaries and wages in fiscal year 2026?", "answer": "$127,467,261", "pages": [8], "answerable": true}
+{"id": "a04", "doc": "wmf", "type": "paraphrase", "question": "Did the auditor have any concerns about whether the financial statements are accurate?", "answer": "No: an unmodified opinion; the statements present fairly, in all material respects", "pages": [4], "answerable": true}
+{"id": "a05", "doc": "wmf", "type": "unanswerable", "question": "How much did the Foundation pay its auditor in fees?", "answer": "", "pages": [], "answerable": false}

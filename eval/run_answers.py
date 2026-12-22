@@ -12,9 +12,11 @@ from app.verify import verify
 K = CONFIG["top_k"]
 PAUSE = 4          # seconds between questions, to respect free-tier limits
 
-# Which question set to run: "dev" (used for tuning) or "heldout" (never tune against it)
+# Which question set: "dev" (used for tuning), "heldout" (never tune against it),
+# "audit" (questions on the Wikimedia audited financial statements)
 SETS = {"dev": ("eval/questions.jsonl", "eval/evidence.json"),
-        "heldout": ("eval/heldout.jsonl", "eval/heldout_evidence.json")}
+        "heldout": ("eval/heldout.jsonl", "eval/heldout_evidence.json"),
+        "audit": ("eval/audit.jsonl", "eval/audit_evidence.json")}
 parser = argparse.ArgumentParser(description="Answer every question and verify the quotes.")
 parser.add_argument("--set", choices=SETS, default="dev")
 args = parser.parse_args()
