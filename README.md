@@ -1,5 +1,7 @@
 # Audit AI Mind
 
+[![CI](https://github.com/archna1212/Audit-AI-Mind/actions/workflows/ci.yml/badge.svg)](https://github.com/archna1212/Audit-AI-Mind/actions/workflows/ci.yml)
+
 **Ask a question about a PDF and get an answer you can check.** Every claim comes with
 the page it is on and the exact quote it relies on, and the app checks that the quote is
 really in the document. When the document does not contain the answer, it says so
