@@ -27,20 +27,34 @@ def _cache_key(chunks):
     return h.hexdigest()[:16]
 
 
+def embed_chunks(chunks):
+    """One unit-length vector per chunk, in the order given. Vectors are cached on disk
+    per document, so adding a document embeds only the new one."""
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    by_doc = {}
+    for i, c in enumerate(chunks):
+        by_doc.setdefault(c["doc_id"], []).append(i)
+    vectors = [None] * len(chunks)
+    for positions in by_doc.values():
+        group = [chunks[i] for i in positions]
+        path = CACHE_DIR / f"{_cache_key(group)}.npy"
+        if path.exists():
+            vecs = np.load(path)                  # reuse vectors computed earlier
+        else:
+            vecs = get_model().encode([c["text"] for c in group], batch_size=16,
+                                      normalize_embeddings=True, show_progress_bar=False)
+            np.save(path, vecs)
+        for i, v in zip(positions, vecs):
+            vectors[i] = v
+    return np.vstack(vectors)
+
+
 class DenseIndex:
     """Meaning-based search: one vector per chunk, compare by cosine similarity."""
 
     def __init__(self, chunks):
         self.chunks = chunks
-        CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        path = CACHE_DIR / f"{_cache_key(chunks)}.npy"
-        if path.exists():
-            self.vectors = np.load(path)          # reuse vectors computed earlier
-        else:
-            texts = [c["text"] for c in chunks]
-            self.vectors = get_model().encode(
-                texts, batch_size=16, normalize_embeddings=True, show_progress_bar=True)
-            np.save(path, self.vectors)
+        self.vectors = embed_chunks(chunks)
 
     def search(self, query, k=5):
         q = get_model().encode([query], normalize_embeddings=True)[0]

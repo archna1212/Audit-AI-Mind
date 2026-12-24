@@ -1,3 +1,4 @@
 model: "gemini-3.5-flash-lite"
 top_k: 5
 retriever: "hybrid+rerank"
+repo_url: ""          # link shown in the app, e.g. https://github.com/<you>/audit-ai-mind

@@ -1,18 +1,21 @@
-# Web service
+# PyTorch's CPU-only builds: on a Linux server this avoids several GB of GPU libraries.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# Web page
+streamlit==1.69.0
+
+# JSON API
 fastapi==0.165.0
 uvicorn==0.54.0
 python-multipart==0.0.34
 pydantic==2.14.4
-
-# User interface
-gradio==6.32.0
-
 
 # Document processing and search
 pymupdf==2.1
 rank-bm25==0.2.2
 numpy==2.5.5
 sentence-transformers==6.3.0
+torch==2.15.0
 
 # Language model and config
 google-genai==3.6.1

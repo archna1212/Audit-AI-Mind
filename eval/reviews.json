@@ -1,0 +1,6 @@
+{
+  "_note": "Hand review: each answered question read against its reference answer. Counts are for answerable questions only.",
+  "answers_20261222_1028_dev.jsonl": {"correct": 14, "wrong": 0, "reviewed": "2026-12-24"},
+  "answers_20261222_1043_heldout.jsonl": {"correct": 3, "wrong": 0, "reviewed": "2026-12-24"},
+  "answers_20261222_1028_audit.jsonl": {"correct": 3, "wrong": 0, "reviewed": "2026-12-24"}
+}

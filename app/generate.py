@@ -7,7 +7,17 @@ from google import genai
 
 load_dotenv()                                   # loads GEMINI_API_KEY from .env
 CONFIG = yaml.safe_load(open("config.yaml", encoding="utf-8"))
-client = genai.Client()                         # uses the key from the environment
+
+_client = None
+
+
+def get_client():
+    """Create the Gemini client on first use, so importing this module (for tests,
+    or to build an index) does not need an API key."""
+    global _client
+    if _client is None:
+        _client = genai.Client()                # uses GEMINI_API_KEY from the environment
+    return _client
 
 RULES = """You answer questions about a document using ONLY the numbered excerpts below.
 Rules:
@@ -35,7 +45,7 @@ def call_model(prompt):
     """Call the model; wait and retry if the service is busy or over its limit."""
     for attempt in range(len(WAITS) + 1):
         try:
-            return client.models.generate_content(
+            return get_client().models.generate_content(
                 model=CONFIG["model"],
                 contents=prompt,
                 config={"response_mime_type": "application/json", "temperature": 0},
