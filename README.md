@@ -7,7 +7,7 @@ the page it is on and the exact quote it relies on, and the app checks that the 
 really in the document. When the document does not contain the answer, it says so
 instead of guessing.
 
-**Live demo:** _link added after deployment_
+**Live demo:** https://audit-ai-mind.streamlit.app
 
 Built for documents where a wrong number matters, such as audited financial statements.
 The demo starts with one public document loaded, the Wikimedia Foundation's audited
