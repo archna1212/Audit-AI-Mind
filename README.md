@@ -89,7 +89,9 @@ produced by `python -m eval.ablation`.
 
 ## Decisions, and what the measurements said
 
-`NOTES.md` is the full experiment log, including what did not work. The main points:
+`NOTES.md` is the full experiment log, including what did not work. `docs/design.md`
+states the goals and risks, and `docs/decisions/` has one note per major choice with
+the measurement that decided it. The main points:
 
 - **Measure search before answers.** A script scores retrieval alone, with no model
   calls, so search changes can be compared in seconds and for free.
@@ -177,4 +179,5 @@ the search method (`bm25`, `dense` or `hybrid`, optionally with `+rerank`).
 | `tests/` | Unit tests, including the page itself (Streamlit `AppTest`) |
 | `tools/` | Small debugging helpers |
 | `seed/` | The document loaded on first start |
+| `docs/` | Design document and decision notes |
 | `NOTES.md` | Experiment log |
