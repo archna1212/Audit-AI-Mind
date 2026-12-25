@@ -53,6 +53,29 @@ The sets are small, so these are counts, not percentages. The pattern that matte
 across all 27 questions the system has **never given a wrong answer**. Each time it
 failed, it declined.
 
+**Which parts of the search earned their place.** Each search method in turn, on all
+23 answerable questions. Brackets are 95% bootstrap intervals over questions. MRR (mean
+reciprocal rank) is 1 when the evidence is always the first passage found.
+
+| Method | Recall@1 | Recall@5 | MRR |
+|---|---|---|---|
+| Keyword only (BM25) | 0.39 [0.22, 0.61] | 0.91 [0.78, 1.00] | 0.59 [0.45, 0.73] |
+| Embeddings only | 0.52 [0.30, 0.74] | 0.74 [0.57, 0.91] | 0.63 [0.46, 0.79] |
+| Hybrid (rank fusion) | 0.52 [0.30, 0.74] | 0.87 [0.74, 1.00] | 0.67 [0.52, 0.81] |
+| **Hybrid + re-ranker (used)** | **0.61 [0.39, 0.78]** | **0.91 [0.78, 1.00]** | **0.71 [0.55, 0.86]** |
+
+- The final system beats keyword search alone by **+0.12 MRR, paired interval
+  [+0.02, +0.23]**, which excludes zero.
+- Each single step adds about +0.04, and with 23 questions none of those steps is
+  significant on its own. A larger question set is needed to separate them.
+- Keyword search already finds most evidence somewhere in the top 5. The gain is in
+  moving it *higher*, which matters because the model reads only 5 passages.
+- Embeddings alone are worst on table questions (2 of 5 found, against 5 of 5 for the
+  final system): numbers carry little "meaning" for an embedding model.
+
+Full per-question ranks and a breakdown by question type: `eval/results/ablation.md`,
+produced by `python -m eval.ablation`.
+
 **Known limits**
 
 - A question worded very differently from the document can miss the right passage
@@ -112,9 +135,10 @@ The first start downloads two small models (about 220 MB in total).
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest                              # 41 tests, no API key needed
+python -m pytest                              # 48 tests, no API key needed
 python -m eval.compare_retrieval --set dev    # search quality only, no model calls
 python -m eval.run_answers --set dev          # full answers: dev, heldout or audit
+python -m eval.ablation                       # search methods compared, with intervals
 python -m eval.summary                        # the table shown in the app
 ```
 

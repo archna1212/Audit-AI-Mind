@@ -4,6 +4,7 @@ import json
 from app.dense import DenseIndex, HybridIndex
 from app.rerank import RerankIndex
 from app.retrieve import BM25Index, load_chunks
+from eval.metrics import first_rank
 
 MAX_K = 10
 K = 5
@@ -26,25 +27,6 @@ bm25 = BM25Index(chunks)
 dense = DenseIndex(chunks)
 hybrid = HybridIndex(bm25, dense)
 methods = {"bm25": bm25, "dense": dense, "hybrid": hybrid, "+rerank": RerankIndex(hybrid)}
-
-
-def norm(t):
-    return " ".join(t.lower().split())
-
-
-def has(chunk, group, doc_id):
-    if chunk["doc_id"] != doc_id:
-        return False
-    t = norm(chunk["text"])
-    return any(norm(s) in t for s in group)
-
-
-def first_rank(results, groups, doc_id):
-    for k in range(1, len(results) + 1):
-        top = results[:k]
-        if all(any(has(c, g, doc_id) for c in top) for g in groups):
-            return k
-    return None
 
 
 qs = [q for q in questions if q["answerable"] and q["id"] in evidence]
